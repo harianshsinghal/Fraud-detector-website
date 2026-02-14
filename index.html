@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Loan Application - HGHS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">HGHS — Loan Demo</div>
+      <nav><a class="btn-outline" href="/dashboard">Go to Dashboard</a></nav>
+    </header>
+
+    <main class="container">
+      <section class="card form-card">
+        <h1>Student Loan Application</h1>
+        <p class="muted">Fill basic details. This demo also captures simple behavioral signals (typing & mouse) to compute a risk score.</p>
+
+        <form id="loanForm" onsubmit="submitForm(event)">
+          <label>Full name<input id="name" placeholder="Full name" required /></label>
+          <label>Email<input id="email" placeholder="Email" type="email" required /></label>
+          <label>Loan amount<input id="loan" placeholder="Loan amount (INR)" type="number" required /></label>
+
+          <label>Document authenticity (simulated)
+            <input id="docsim" type="range" min="0" max="100" value="90" oninput="updateDocSim(this.value)"/>
+          </label>
+          <div class="small">Document authenticity score: <span id="docsim_val">0.90</span></div>
+
+          <button class="btn" type="submit">Apply</button>
+        </form>
+
+        <div id="result" class="result"></div>
+      </section>
+
+      <aside class="card info-card">
+        <h3>Live signals</h3>
+        <ul>
+          <li>Keystroke captures: <span id="keystats">0</span></li>
+          <li>Mouse moves: <span id="mousestats">0</span></li>
+          <li>Average key-hold (ms): <span id="keyhold">0</span></li>
+        </ul>
+        <p class="muted">Data is stored in <code>/applications_db.json</code> and visible on the dashboard.</p>
+      </aside>
+    </main>
+
+    <footer class="foot">Built for demo — HGHS Fraud Prototype</footer>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>

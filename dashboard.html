@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard — HGHS</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+  <header class="nav">
+    <div class="brand">HGHS</div>
+    <nav>
+      <a href="/" class="nav-link">Home</a>
+      <a href="/application" class="nav-link">Apply</a>
+      <a href="/dashboard" class="nav-link active">Dashboard</a>
+      <a href="/about" class="nav-link">About</a>
+    </nav>
+  </header>
+
+  <main class="container wide">
+    <section class="card">
+      <h2>Loan Applications</h2>
+      <div id="stats" class="muted">Loading…</div>
+      <div class="table-wrap">
+        <table id="appsTable" class="table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Income</th>
+              <th>Loan</th>
+              <th>Risk %</th>
+              <th>Flagged</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in applications %}
+            <tr class="{{ 'flagged' if a.flagged else '' }}">
+              <td>{{ a.readable_time }}</td>
+              <td>{{ a.name }}</td>
+              <td>{{ a.email }}</td>
+              <td>{{ a.income }}</td>
+              <td>{{ a.loan_amount }}</td>
+              <td>{{ a.risk_percent }}%</td>
+              <td>{{ 'YES' if a.flagged else 'NO' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot small">Data refreshes automatically</footer>
+  <script>
+    async function loadApps() {
+      try {
+        const res = await fetch('/api/applications');
+        const apps = await res.json();
+        const tbody = document.querySelector('#appsTable tbody');
+        tbody.innerHTML = '';
+        let flagged = 0;
+        for (const a of apps) {
+          const tr = document.createElement('tr');
+          const dt = new Date(a.timestamp);
+          tr.innerHTML = `<td>${dt.toLocaleString()}</td>
+                      <td>${a.name}</td><td>${a.email}</td><td>${a.income}</td><td>${a.loan_amount}</td>
+                      <td>${a.risk_percent}%</td><td>${a.flagged ? 'YES' : 'NO'}</td>`;
+          if (a.flagged) { tr.classList.add('flagged'); flagged++; }
+          tbody.appendChild(tr);
+        }
+        document.getElementById('stats').innerText = `${apps.length} applications — ${flagged} flagged`;
+      } catch (e) {
+        document.getElementById('stats').innerText = 'Error loading applications';
+      }
+    }
+    loadApps();
+    setInterval(loadApps, 3000);
+  </script>
+</body>
+
+</html>

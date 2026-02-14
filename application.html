@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Apply — HGHS</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+  <header class="nav">
+    <div class="brand">HGHS</div>
+    <nav>
+      <a href="/" class="nav-link">Home</a>
+      <a href="/application" class="nav-link active">Apply</a>
+      <a href="/dashboard" class="nav-link">Dashboard</a>
+      <a href="/about" class="nav-link">About</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card form-card">
+      <h2>Loan Application</h2>
+      <p class="muted">Enter details below. Typing & mouse behavior is sampled to help flag suspicious applications.</p>
+      <form id="loanForm" action="/apply" method="POST" onsubmit="submitForm(event)">
+        <label>Full name<input id="name" name="name" placeholder="Full name" required /></label>
+        <label>Email<input id="email" name="email" placeholder="Email" type="email" required /></label>
+        <label>Income<input id="income" name="income" placeholder="Annual income (INR)" type="number"
+            required /></label>
+        <label>Loan amount<input id="loan" name="loan_amount" placeholder="Loan amount (INR)" type="number"
+            required /></label>
+
+
+        <button class="btn" type="submit">Submit Application</button>
+      </form>
+      <div id="result" class="card" style="display:none; margin-top:24px; animation: fadeIn 0.5s ease"></div>
+    </section>
+
+    <aside class="card info-card glass">
+      <h3>Risk Analysis</h3>
+
+      <div class="risk-meter-container">
+        <div id="riskMeter" class="risk-meter-fill" style="width: 0%"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:0.8rem; color:var(--muted)">
+        <span>Safe</span>
+        <span>Risky</span>
+      </div>
+
+      <h4 style="margin-top:24px; margin-bottom:12px; font-size:1rem; color:#fff">Live Assessment</h4>
+      <ul id="riskFactors" style="font-size:0.9rem; color:var(--muted); padding-left:18px; margin:0">
+        <li>Awaiting input...</li>
+      </ul>
+
+
+      <footer class="foot small">HGHS — Premium Fraud Defense</footer>
+      <script>
+        // INLINED SCRIPT to avoid caching issues
+        let keyTimes = [], keyHolds = [];
+        let lastDown = null;
+        let mouseMoves = 0;
+
+        function updateBehaviorStats() {
+          const kEl = document.getElementById('keystats');
+          const mEl = document.getElementById('mousestats');
+          const hEl = document.getElementById('keyhold');
+          const sEl = document.getElementById('behavior_status');
+
+          if (kEl) kEl.innerText = keyTimes.length;
+          if (mEl) mEl.innerText = mouseMoves;
+          if (hEl) hEl.innerText = Math.round(avg(keyHolds));
+
+          if (sEl) {
+            if (keyTimes.length > 2 && mouseMoves > 10) {
+              sEl.innerText = "Likely Human";
+              sEl.style.color = "#198754";
+            } else if (keyTimes.length > 0 || mouseMoves > 0) {
+              sEl.innerText = "Verifying patterns...";
+              sEl.style.color = "#ffc107";
+            } else {
+              sEl.innerText = "Pending...";
+              sEl.style.color = "#6c757d";
+            }
+          }
+        }
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key.length === 1) lastDown = Date.now();
+        });
+
+        document.addEventListener('keyup', (e) => {
+          if (e.key.length === 1 && lastDown) {
+            keyHolds.push(Date.now() - lastDown);
+            keyTimes.push(Date.now());
+            lastDown = null;
+            updateBehaviorStats();
+          }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+          mouseMoves++;
+          if (mouseMoves % 5 === 0) updateBehaviorStats();
+        });
+
+        function avg(arr) { if (!arr || arr.length === 0) return 0; return arr.reduce((a, b) => a + b, 0) / arr.length; }
+        function updateDocSim(v) { const val = (Number(v) / 100).toFixed(2); document.getElementById('docsim_val')?.innerText = val; }
+
+        function submitForm(e) {
+          const form = document.getElementById('loanForm');
+          const avgKeyHold = Math.round(avg(keyHolds));
+          document.getElementById('avg_key_hold').value = avgKeyHold;
+          document.getElementById('mouse_moves').value = mouseMoves;
+          const btn = form.querySelector('button');
+          btn.innerText = 'Analyzing...';
+          btn.style.opacity = '0.7';
+        }
+
+        // Existing Real-time Risk Logic
+        const inputs = document.querySelectorAll('#income, #loan, #docsim');
+        const meter = document.getElementById('riskMeter');
+        const factorsList = document.getElementById('riskFactors');
+
+        function debounce(func, wait) {
+          let timeout;
+          return function (...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), wait);
+          };
+        }
+
+        const fetchRisk = debounce(async () => {
+          const income = document.getElementById('income').value;
+          const loan = document.getElementById('loan').value;
+          const docSim = document.getElementById('docsim').value / 100;
+
+          if (!income || !loan) return;
+
+          try {
+            const res = await fetch('/api/predict_risk', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ income, loan_amount: loan, doc_sim: docSim })
+            });
+            const data = await res.json();
+
+            if (data.risk_percent !== undefined) {
+              // Update Meter
+              const width = Math.min(100, Math.max(0, data.risk_percent));
+              meter.style.width = width + '%';
+
+              // Color based on score
+              let color = '#198754'; // success green
+              let label = "Safe";
+              if (data.risk_score > 0.8) { color = '#dc3545'; label = "Critical Risk"; }
+              else if (data.risk_score > 0.5) { color = '#dc3545'; label = "High Risk"; }
+              else if (data.risk_score > 0.2) { color = '#ffc107'; label = "Moderate Risk"; }
+
+              meter.style.background = color;
+
+              // Update Factors
+              factorsList.innerHTML = '';
+              if (data.factors.length > 0) {
+                data.factors.forEach(f => {
+                  const li = document.createElement('li');
+                  li.textContent = f;
+                  if (f.includes("safe") || f.includes("Safe")) li.className = "safe";
+                  else if (f.includes("High") || f.includes("exceeds") || f.includes("failed")) li.className = "danger";
+                  else li.className = "warning";
+                  factorsList.appendChild(li);
+                });
+              } else {
+                factorsList.innerHTML = '<li>No significant risk factors detected.</li>';
+              }
+
+              // Show Result Box
+              const resultBox = document.getElementById('result');
+              if (resultBox) {
+                resultBox.style.display = 'block';
+                resultBox.innerHTML = `
+              <div style="text-align:center">
+                  <div class="score-label">Fraud Risk Score</div>
+                  <div class="score-display" style="color:${color}">${Math.round(data.risk_percent)}<span style="font-size:1.5rem;color:var(--muted)">/100</span></div>
+                  <div class="btn" style="background:${color}; pointer-events:none">${label}</div>
+              </div>
+              
+              <div class="recommendation">
+                  <h4>Recommendation</h4>
+                  <p style="margin:0">${data.recommendation || 'Review details.'}</p>
+              </div>
+            `;
+              }
+            }
+          } catch (e) {
+            console.error('Risk fetch error:', e);
+          }
+        }, 500);
+
+        inputs.forEach(el => el.addEventListener('input', fetchRisk));
+      </script>
+
+
+</html>

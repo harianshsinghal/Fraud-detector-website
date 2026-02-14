@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Assessment Result — HGHS</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .result-container {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            margin: 0 auto 24px;
+            color: white;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .score-val {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .score-max {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .rec-box {
+            text-align: left;
+            background: #fff;
+            padding: 32px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-top: 32px;
+            border-top: 6px solid var(--card-border);
+        }
+
+        .factor-list {
+            text-align: left;
+            margin-top: 24px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="nav">
+        <div class="brand">HGHS</div>
+        <nav>
+            <a href="/" class="nav-link">Home</a>
+            <a href="/application" class="nav-link">Apply</a>
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+        </nav>
+    </header>
+
+    <main class="container result-container">
+        <div>
+            <h1 style="margin-bottom:8px">Risk Assessment Complete</h1>
+            <p class="muted">Application ID: {{ now }}</p>
+
+            {% set color = '#198754' %}
+            {% set label = 'Safe' %}
+            {% if data.risk_score > 0.8 %}
+            {% set color = '#dc3545' %}
+            {% set label = 'Critical Risk' %}
+            {% elif data.risk_score > 0.5 %}
+            {% set color = '#dc3545' %}
+            {% set label = 'High Risk' %}
+            {% elif data.risk_score > 0.2 %}
+            {% set color = '#ffc107' %}
+            {% set label = 'Moderate Risk' %}
+            {% endif %}
+
+            <div class="card" style="margin-top:40px">
+                <div class="score-label" style="margin-bottom:24px">Fraud Risk Score</div>
+
+                <div class="score-circle" style="background: {{ color }}">
+                    <div class="score-val">{{ data.risk_percent|round|int }}</div>
+                    <div class="score-max">/ 100</div>
+                </div>
+
+                <div class="btn"
+                    style="background: {{ color }}; pointer-events: none; padding: 8px 16px; border-radius: 20px;">
+                    {{ label }}
+                </div>
+
+                <!-- Factors Section (Moved Up) -->
+                <div class="factor-list" style="margin-top: 40px; margin-bottom: 32px">
+                    <h4 style="margin-bottom: 16px; display:flex; align-items:center; gap:8px">
+                        <!-- Icon: Shield Exclamation -->
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                            </path>
+                        </svg>
+                        Risk Factors Identified
+                    </h4>
+                    {% if data.factors %}
+                    <div class="risk-factor-list-vertical">
+                        {% for f in data.factors %}
+                        {% set cls = '' %}
+                        {% if 'safe' in f.lower() %}{% set cls = 'safe' %}
+                        {% elif 'high' in f.lower() or 'exceeds' in f.lower() or 'failed' in f.lower() %}{% set cls =
+                        'danger' %}
+                        {% else %}{% set cls = 'warning' %}
+                        {% endif %}
+                        <div class="factor-item {{ cls }}">
+                            <div class="icon">!</div>
+                            <div>{{ f }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="muted">No significant risk factors detected.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Recommendation Section (Moved Down) -->
+                <div class="rec-box" style="border-top-color: {{ color }}">
+                    <h3 style="color: {{ color }}">Recommendation</h3>
+                    <p style="font-size: 1.1rem; margin: 0">{{ data.recommendation }}</p>
+                </div>
+
+                <div style="margin-top: 40px">
+                    <a href="/dashboard" class="btn-outline">View Dashboard</a>
+                    <a href="/application" class="btn" style="margin-left: 12px">New Application</a>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>
